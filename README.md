@@ -1,204 +1,128 @@
 # Krypton
 
-Krypton is a full-stack AI research assistant that helps users discover, rank, and understand academic papers faster.
+Krypton is an AI research assistant that searches **arXiv** and **OpenAlex**, ranks papers, and generates plain-English summaries, structured insights, research gap analysis, and topic suggestions using **Google Gemini**.
 
-It combines paper search from arXiv and OpenAlex with AI-generated summaries, structured insights, research gap analysis, and personalized topic suggestions.
+## Prerequisites
 
-## Why this project exists
+- **Python 3.11+** (3.11 or 3.12 recommended)
+- **Node.js 20+** (includes `npm`)
 
-Reading research is slow when discovery, filtering, and comprehension are fragmented across many tools. Krypton brings that workflow into one place:
+## Quick Start (One Command)
 
-- Search papers across multiple sources
-- Rank them by relevance, recency, and citations
-- Generate plain-English summaries and key insights
-- Detect open research gaps from result sets
-- Personalize search and recommendations using user profiles
+Run from the project root to install the backend, create `.env`, install the frontend, and start both servers:
 
-## Core features
-
-- Unified search: query arXiv and OpenAlex in one request
-- Ranking engine: TF-IDF relevance + recency + citation weighting
-- Personalization: user interests, skill level, and goal-aware scoring
-- AI summaries: 3-5 sentence summary + key contribution per paper
-- AI insights: problem, method, result, limitation extraction
-- Research gap analysis: gap clusters + open questions from selected papers
-- Topic suggestions: profile-based hot topic cards with ready-to-search queries
-- Auth and profiles: signup/login with JWT + persisted personalization
-- Caching and persistence: in-memory TTL cache + SQLite-backed history/results
-
-## Tech stack
-
-### Backend
-- FastAPI
-- SQLAlchemy (async) + SQLite
-- Google Gemini (`google-genai`)
-- arXiv API
-- OpenAlex API
-- scikit-learn (TF-IDF + cosine similarity)
-
-### Frontend
-- React (Vite)
-- Tailwind CSS
-- Framer Motion
-
-## Architecture overview
-
-1. User submits search query and filters from the React UI.
-2. Backend checks memory cache, then SQLite history for exact query reuse.
-3. Backend fetches papers from arXiv and OpenAlex in parallel.
-4. arXiv papers are enriched with citation counts via OpenAlex.
-5. Ranking service computes relevance/recency/citation (plus interest scoring when available).
-6. Results are returned, cached, and stored as searchable history.
-7. Optional AI actions (summary, insights, gaps, topic suggestions) call Gemini and persist successful outputs.
-
-## Project structure
-
-```text
-Krypton/
-├── app/
-│   ├── main.py                  # FastAPI app + router wiring
-│   ├── config.py                # Settings from .env
-│   ├── database.py              # Async SQLite engine/session
-│   ├── models/
-│   │   ├── schemas.py           # Request/response Pydantic models
-│   │   └── db_models.py         # SQLAlchemy ORM tables
-│   ├── routers/
-│   │   ├── search.py            # /api/search
-│   │   ├── papers.py            # /api/papers/*
-│   │   ├── gaps.py              # /api/gaps/analyze
-│   │   ├── topics.py            # /api/topics/suggest
-│   │   ├── auth.py              # /api/auth/*
-│   │   ├── user.py              # /api/user/profile
-│   │   ├── history.py           # /api/history*
-│   │   └── health.py            # /api/health
-│   └── services/
-│       ├── arxiv_service.py
-│       ├── openalex_service.py
-│       ├── ranking_service.py
-│       ├── ai_service.py
-│       ├── gap_service.py
-│       ├── topic_service.py
-│       ├── auth_service.py
-│       ├── db_service.py
-│       └── cache_service.py
-├── frontend/
-│   ├── src/
-│   │   ├── api/                 # API client wrappers
-│   │   ├── components/          # UI modules (search, gaps, auth, profile)
-│   │   └── App.jsx              # Main app flow
-│   └── package.json
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-└── README.md
-```
-
-## Local setup
-
-### Prerequisites
-
-- Python 3.11+
-- Node.js 20+
-- npm
-
-### 1) Backend setup
+### Linux
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+bash setup.sh --start
 ```
 
-Create a `.env` file in the project root:
+### Windows (PowerShell)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Start
+```
+
+> Want to install without starting? Drop `--start` (Linux) or `-Start` (Windows).
+
+## Starting Later
+
+| OS | Command |
+| --- | --- |
+| **Linux** | `bash start.sh` |
+| **Windows (PowerShell)** | `powershell -ExecutionPolicy Bypass -File .\start.ps1` |
+
+Press `Ctrl+C` in the terminal to stop both servers.
+
+## Open in Browser
+
+| Service | URL |
+| --- | --- |
+| Frontend | http://localhost:5173 |
+| API Docs (Swagger) | http://localhost:8000/docs |
+| Health Check | http://localhost:8000/api/health |
+
+## Enable AI Features (Optional)
+
+Search, ranking, accounts, profiles, and history work immediately **without** any API key.
+
+To enable AI summaries, structured insights, research gap analysis, and topic suggestions, open `.env`, set your key, and restart the app:
 
 ```env
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-2.5-flash
-
-SEMANTIC_SCHOLAR_API_KEY=
-
-SECRET_KEY=replace-with-a-strong-random-secret
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_DAYS=7
-
-APP_ENV=development
-APP_VERSION=1.0.0
-
-DATABASE_PATH=./research_agent.db
-CACHE_TTL_MINUTES=30
-MAX_RESULTS_DEFAULT=20
-MAX_RESULTS_LIMIT=50
-
-ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
 ```
 
-Start backend:
+`SEMANTIC_SCHOLAR_API_KEY` is optional (Krypton falls back to OpenAlex for free). `SECRET_KEY` is generated automatically during setup.
+
+<details>
+<summary><strong>Manual Setup (optional)</strong></summary>
+
+### Backend
 
 ```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cp .env.example .env             # Windows PowerShell: Copy-Item .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Backend URLs:
+Replace `SECRET_KEY` in `.env` with a random value (for example: `python -c "import secrets; print(secrets.token_hex(32))"`).
 
-- API base: `http://localhost:8000`
-- Swagger docs: `http://localhost:8000/docs`
-
-### 2) Frontend setup
+### Frontend
 
 ```bash
 cd frontend
 npm install
-```
-
-Optional frontend `.env`:
-
-```env
-VITE_API_BASE_URL=http://localhost:8000
-```
-
-Start frontend:
-
-```bash
 npm run dev
 ```
 
-Frontend URL (default):
+No `frontend/.env` is needed locally; the frontend defaults to `http://localhost:8000`.
 
-- `http://localhost:5173`
+</details>
 
-## Docker setup
-
-Build and run backend with Docker Compose:
+## Docker (Backend Only)
 
 ```bash
 docker compose up --build
 ```
 
-The app inside the container defaults to port `8000`, while the current compose file maps `8080:8080`. Use one of these before running:
+The containerized backend listens on http://localhost:8000 (`http://localhost:8000/api/health`).
 
-- Option A: add `PORT=8080` to backend environment in `docker-compose.yml`
-- Option B: change port mapping to `8000:8000`
+## Troubleshooting
 
-Then access backend at:
+- **`python3-venv` / `ensurepip` missing (Linux):** Install it with `sudo apt update && sudo apt install python3-venv` (Debian/Ubuntu), then re-run `bash setup.sh`.
+- **PowerShell blocks running scripts (Windows):** Use `powershell -ExecutionPolicy Bypass -File .\setup.ps1 -Start` (exact command above).
+- **Python `pip install` fails on Python 3.14:** Install Python 3.12 (`winget install Python.Python.3.12` on Windows or via your distro on Linux) and re-run setup.
+- **Port `8000` or `5173` already in use:** Stop the other process using that port before starting Krypton.
+- **"Gemini unavailable" in UI:** Add a valid `GEMINI_API_KEY` to `.env` and restart the server.
 
-- `http://localhost:8000` (if using Option B)
-- `http://localhost:8080` (if using Option A)
+## Overview
 
-If you also run frontend locally, set:
+### Core Features
+- Unified search across arXiv and OpenAlex with citation enrichment
+- Weighted ranking (TF-IDF relevance, recency, citations, optional profile interests)
+- On-demand Gemini summaries, structured insights (`problem`, `method`, `result`, `limitation`), gap clusters, and topic suggestions
+- JWT auth, persisted user profiles, in-memory TTL cache, and SQLite history (`research_agent.db`)
 
-```env
-VITE_API_BASE_URL=http://localhost:8000   # or :8080 if using Option A
+### Tech Stack
+- **Backend:** FastAPI, SQLAlchemy (async) + SQLite, scikit-learn, `google-genai`
+- **Frontend:** React 19 (Vite), Tailwind CSS, Framer Motion
+
+### Ranking Logic
+- Default: `0.40 * relevance + 0.30 * recency + 0.30 * citation`
+- Personalized (with user interests): `0.30 * relevance + 0.25 * recency + 0.20 * citation + 0.25 * interest_match`
+- When `prefer_recent=true`, recency weight is boosted.
+
+### Project Structure
+```text
+Krypton/
+├── app/                 # FastAPI backend (routers, services, models, DB)
+├── frontend/            # React + Vite frontend
+├── setup.sh / start.sh    # Linux setup & start scripts
+├── setup.ps1 / start.ps1  # Windows PowerShell setup & start scripts
+├── .env.example           # Environment variable template
+├── requirements.txt       # Backend dependencies
+├── Dockerfile
+└── docker-compose.yml     # Backend container (port 8000)
 ```
-
-## Ranking logic
-
-Base scoring:
-
-- `0.40 * relevance + 0.30 * recency + 0.30 * citation`
-
-Personalized scoring (when user interests are present):
-
-- `0.30 * relevance + 0.25 * recency + 0.20 * citation + 0.25 * interest_match`
-
-If `prefer_recent=true`, recency weight is boosted.
-
